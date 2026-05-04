@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Panini 2026 Pro</title>
+    <style>
+        :root { --main-color: #8e1c33; --owned: #2ecc71; --rep: #f1c40f; }
+        body { font-family: 'Segoe UI', sans-serif; margin: 0; background: #eee; padding-bottom: 50px; }
+        
+        .header { position: sticky; top: 0; background: var(--main-color); color: white; padding: 15px; z-index: 100; box-shadow: 0 2px 10px rgba(0,0,0,0.2); }
+        .controls { display: flex; gap: 10px; margin-top: 10px; flex-wrap: wrap; justify-content: center; }
+        
+        input, button { padding: 8px; border-radius: 5px; border: none; }
+        .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(55px, 1fr)); gap: 4px; padding: 10px; }
+        
+        .sticker { 
+            height: 50px; display: flex; align-items: center; justify-content: center;
+            background: white; border: 1px solid #ddd; font-weight: bold; cursor: pointer; transition: 0.2s;
+        }
+        .sticker.owned { background: var(--owned); color: white; }
+        .sticker.repeated { background: var(--rep); color: black; box-shadow: inset 0 0 0 3px var(--owned); }
+        .hidden { display: none; }
+
+        .summary-box { background: white; margin: 10px; padding: 15px; border-radius: 8px; text-align: left; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h3>🏆 Panini 2026: <span id="owned-count">0</span>/980</h3>
+    <div class="controls">
+        <input type="number" id="search" placeholder="Buscar número..." oninput="filterStickers()">
+        <button onclick="setView('all')">Todas</button>
+        <button onclick="setView('missing')">Faltan</button>
+        <button onclick="setView('rep')">Repes</button>
+    </div>
+</div>
+
+<div class="summary-box" id="rep-list-container">
+    <strong>Mis repetidas para WhatsApp:</strong>
+    <p id="whatsapp-list" style="font-size: 0.8em; color: #555;">No tienes repetidas aún.</p>
+</div>
+
+<div class="grid" id="main-grid"></div>
+
+<script>
+    const TOTAL = 980;
+    let album = JSON.parse(localStorage.getItem('panini2026_pro')) || {};
+    let currentView = 'all';
+
+    function init() {
+        const grid = document.getElementById('main-grid');
+        for (let i = 1; i <= TOTAL; i++) {
+            const div = document.createElement('div');
+            div.className = 'sticker';
+            div.id = `s-${i}`;
+            div.innerText = i;
+            div.onclick = () => updateSticker(i, 1);
+            div.oncontextmenu = (e) => { e.preventDefault(); updateSticker(i, -1); };
+            grid.appendChild(div);
+        }
+        render();
+    }
+
+    function updateSticker(id, val) {
+        album[id] = Math.max(0, (album[id] || 0) + val);
+        localStorage.setItem('panini2026_pro', JSON.stringify(album));
+        render();
+    }
+
+    function render() {
+        let owned = 0;
+        let reps = [];
+        const searchTerm = document.getElementById('search').value;
+
+        for (let i = 1; i <= TOTAL; i++) {
+            const el = document.getElementById(`s-${i}`);
+            const count = album[i] || 0;
+            
+            el.className = 'sticker';
+            if (count >= 1) { el.classList.add('owned'); owned++; }
+            if (count > 1) { el.classList.add('repeated'); reps.push(`${i}(x${count-1})`); }
+
+            // Lógica de filtros
+            let matchesSearch = searchTerm === "" || i.toString().includes(searchTerm);
+            let matchesView = true;
+            if (currentView === 'missing') matchesView = count === 0;
+            if (currentView === 'rep') matchesView = count > 1;
+
+            el.classList.toggle('hidden', !matchesSearch || !matchesView);
+        }
+
+        document.getElementById('owned-count').innerText = owned;
+        document.getElementById('whatsapp-list').innerText = reps.length > 0 ? reps.join(', ') : "Sin repetidas";
+    }
+
+    function setView(view) { currentView = view; render(); }
+    function filterStickers() { render(); }
+
+    init();
+</script>
+</
+body>
+</html>
